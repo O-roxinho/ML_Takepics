@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ML Imagens JPG</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="header">
+    <div class="header__brand">
+      <span class="header__badge">ML</span>
+      <h1 class="header__title">Imagens JPG</h1>
+    </div>
+    <span class="header__version">v0.2</span>
+  </header>
+
+  <main class="main">
+    <div id="status-box" class="status status--info">
+      Verificando aba atual...
+    </div>
+
+    <section id="product-section" class="product hidden">
+      <p id="product-title" class="product__title"></p>
+
+      <div class="toolbar">
+        <span id="image-count" class="toolbar__count"></span>
+        <div class="toolbar__links">
+          <button id="btn-select-all" type="button" class="link-btn">Marcar todas</button>
+          <span class="toolbar__sep">·</span>
+          <button id="btn-select-none" type="button" class="link-btn">Desmarcar</button>
+        </div>
+      </div>
+
+      <div id="gallery-grid" class="gallery-grid"></div>
+
+      <div class="settings-row">
+        <label for="quality-select" class="settings-row__label">Qualidade JPG:</label>
+        <select id="quality-select" class="settings-row__select">
+          <option value="0.95">Máxima (95%)</option>
+          <option value="0.92" selected>Recomendada (92%)</option>
+          <option value="0.85">Média / Leve (85%)</option>
+        </select>
+      </div>
+
+      <div id="progress-wrapper" class="progress-wrapper hidden">
+        <div class="progress-bar">
+          <div id="progress-fill" class="progress-bar__fill"></div>
+        </div>
+        <span id="progress-text" class="progress-wrapper__text">0 de 0 salvas</span>
+      </div>
+
+      <div class="actions">
+        <button id="btn-save-all" type="button" class="btn btn--primary">
+          Salvar todas
+        </button>
+        <button id="btn-save-selected" type="button" class="btn btn--secondary">
+          Salvar selecionadas
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script src="../lib/convert.js"></script>
+  <script src="../lib/filenames.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

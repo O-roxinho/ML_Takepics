@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "ML Imagens JPG",
+  "version": "0.1.0",
+  "description": "Salva as imagens de anúncios do Mercado Livre como JPG.",
+  "permissions": [
+    "activeTab",
+    "downloads",
+    "storage",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://*.mercadolivre.com.br/*",
+    "https://*.mlstatic.com/*"
+  ],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "ML Imagens JPG"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.mercadolivre.com.br/*"
+      ],
+      "js": [
+        "content.js"
+      ]
+    }
+  ]
+}
+
