@@ -34,13 +34,20 @@
 
       <div id="gallery-grid" class="gallery-grid"></div>
 
-      <div class="settings-row">
-        <label for="quality-select" class="settings-row__label">Qualidade JPG:</label>
-        <select id="quality-select" class="settings-row__select">
-          <option value="0.95">Máxima (95%)</option>
-          <option value="0.92" selected>Recomendada (92%)</option>
-          <option value="0.85">Média / Leve (85%)</option>
-        </select>
+      <div class="settings-box">
+        <label class="settings-check" for="min-1200-checkbox" title="Se a imagem for menor que 1200x1200, amplia proporcionalmente e centraliza em um quadrado 1200x1200 com fundo branco">
+          <input id="min-1200-checkbox" type="checkbox" checked>
+          <span>Garantir mín. <strong>1200×1200 px</strong> (fundo branco)</span>
+        </label>
+
+        <div class="settings-row">
+          <label for="quality-select" class="settings-row__label">Qualidade JPG:</label>
+          <select id="quality-select" class="settings-row__select">
+            <option value="0.95">Máxima (95%)</option>
+            <option value="0.92" selected>Recomendada (92%)</option>
+            <option value="0.85">Média / Leve (85%)</option>
+          </select>
+        </div>
       </div>
 
       <div id="progress-wrapper" class="progress-wrapper hidden">

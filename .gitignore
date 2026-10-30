@@ -1,0 +1,16 @@
+# Arquivos HTML de inspeção/teste salvos do Mercado Livre
+*MercadoLivre*.html
+*mercadolivre*.html
+
+# Arquivos de sistema operacional e editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Pacotes e builds futuros (caso o projeto use npm/TS depois)
+node_modules/
+dist/
+*.zip
+

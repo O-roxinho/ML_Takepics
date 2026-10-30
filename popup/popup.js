@@ -4,6 +4,7 @@
  * - Detecta se a aba atual é de um anúncio do Mercado Livre
  * - Coleta título e imagens em alta resolução via content.js
  * - Permite marcar/desmarcar imagens com checkbox
+ * - Opção persistente para garantir tamanho mínimo de 1200x1200 px (se a foto for menor)
  * - Botão "Salvar todas" e "Salvar selecionadas" com download em lote (máx. 3 simultâneas)
  * - Salva organizadamente em Downloads/ML-Imagens/<titulo-sanitizado>/01.jpg, 02.jpg...
  */
@@ -15,6 +16,7 @@ const imageCountEl = document.getElementById('image-count');
 const galleryGridEl = document.getElementById('gallery-grid');
 const btnSelectAll = document.getElementById('btn-select-all');
 const btnSelectNone = document.getElementById('btn-select-none');
+const min1200Checkbox = document.getElementById('min-1200-checkbox');
 const qualitySelect = document.getElementById('quality-select');
 const progressWrapper = document.getElementById('progress-wrapper');
 const progressFill = document.getElementById('progress-fill');
@@ -26,6 +28,34 @@ let currentTitle = 'anuncio-mercado-livre';
 let currentImages = [];
 let selectedIndices = new Set();
 let isDownloading = false;
+
+/**
+ * Carrega as preferências do usuário salvas no chrome.storage.local.
+ */
+async function loadUserSettings() {
+  try {
+    const saved = await chrome.storage.local.get({
+      ensureMin1200: true,
+      jpgQuality: '0.92'
+    });
+    min1200Checkbox.checked = Boolean(saved.ensureMin1200);
+    if (saved.jpgQuality) {
+      qualitySelect.value = String(saved.jpgQuality);
+    }
+  } catch {
+    // Usa valores padrão do HTML se storage falhar
+  }
+}
+
+/**
+ * Salva as preferências do usuário no chrome.storage.local.
+ */
+function saveUserSettings() {
+  chrome.storage.local.set({
+    ensureMin1200: min1200Checkbox.checked,
+    jpgQuality: qualitySelect.value
+  });
+}
 
 /**
  * Atualiza a caixa de status com estilo informativo, erro ou sucesso.
@@ -68,6 +98,9 @@ function updateActionButtons() {
       ? `Salvar selecionadas (${selectedCount})`
       : 'Selecione ao menos 1 imagem';
   btnSaveSelected.disabled = isDownloading || selectedCount === 0;
+
+  min1200Checkbox.disabled = isDownloading;
+  qualitySelect.disabled = isDownloading;
 }
 
 /**
@@ -169,6 +202,7 @@ async function downloadBatch(imagesToSave) {
   updateActionButtons();
 
   const quality = parseFloat(qualitySelect.value) || 0.92;
+  const ensureMin1200 = min1200Checkbox.checked;
   const total = imagesToSave.length;
   const folderName = sanitizeFolderName(currentTitle);
 
@@ -185,12 +219,14 @@ async function downloadBatch(imagesToSave) {
     while (cursor < imagesToSave.length) {
       const currentIdx = cursor++;
       const imgItem = imagesToSave[currentIdx];
-      // Numeração mantém o número original da imagem ou sequencial
       const fileNumber = imgItem.index || currentIdx + 1;
       const filename = buildDownloadPath(currentTitle, fileNumber, currentImages.length);
 
       try {
-        const jpgBlob = await fetchAndConvertToJpg(imgItem.url, quality);
+        const jpgBlob = await fetchAndConvertToJpg(imgItem.url, {
+          quality,
+          ensureMin1200
+        });
         const blobUrl = URL.createObjectURL(jpgBlob);
 
         await chrome.downloads.download({
@@ -242,6 +278,8 @@ async function downloadBatch(imagesToSave) {
  * Inicialização do popup.
  */
 async function initPopup() {
+  await loadUserSettings();
+
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 
@@ -272,7 +310,6 @@ async function initPopup() {
 
     currentTitle = title || 'anuncio-mercado-livre';
     currentImages = images;
-    // Por padrão, todas começam marcadas
     selectedIndices = new Set(images.map((_, i) => i));
 
     productTitleEl.textContent = currentTitle;
@@ -291,7 +328,10 @@ async function initPopup() {
   }
 }
 
-// Eventos dos botões
+// Eventos dos controles e botões
+min1200Checkbox.addEventListener('change', saveUserSettings);
+qualitySelect.addEventListener('change', saveUserSettings);
+
 btnSaveAll.addEventListener('click', () => {
   downloadBatch(currentImages);
 });
