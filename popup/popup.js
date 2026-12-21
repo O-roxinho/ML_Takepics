@@ -23,9 +23,12 @@ const progressFill = document.getElementById('progress-fill');
 const progressText = document.getElementById('progress-text');
 const btnSaveAll = document.getElementById('btn-save-all');
 const btnSaveSelected = document.getElementById('btn-save-selected');
+const videoSection = document.getElementById('video-section');
+const videoListEl = document.getElementById('video-list');
 
 let currentTitle = 'anuncio-mercado-livre';
 let currentImages = [];
+let currentVideos = [];
 let selectedIndices = new Set();
 let isDownloading = false;
 
@@ -101,6 +104,102 @@ function updateActionButtons() {
 
   min1200Checkbox.disabled = isDownloading;
   qualitySelect.disabled = isDownloading;
+
+  videoListEl.querySelectorAll('button').forEach((btn) => {
+    btn.disabled = isDownloading;
+  });
+}
+
+/**
+ * Formata segundos como m:ss.
+ */
+function formatDuration(seconds) {
+  const total = Math.round(seconds);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
+/**
+ * Renderiza a lista de vídeos do anúncio (se houver).
+ */
+function renderVideos() {
+  videoListEl.innerHTML = '';
+  videoSection.classList.toggle('hidden', currentVideos.length === 0);
+
+  currentVideos.forEach((video) => {
+    const item = document.createElement('div');
+    item.className = 'video-item';
+
+    const thumb = document.createElement('img');
+    thumb.className = 'video-item__thumb';
+    if (video.thumbUrl) thumb.src = video.thumbUrl;
+    thumb.alt = `Vídeo ${video.index}`;
+
+    const info = document.createElement('div');
+    info.className = 'video-item__info';
+    info.textContent = `Vídeo ${String(video.index).padStart(2, '0')}`;
+
+    const meta = document.createElement('span');
+    meta.className = 'video-item__meta';
+    meta.textContent = video.duration ? `${formatDuration(video.duration)} · MP4` : 'MP4';
+    info.appendChild(meta);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn--primary video-item__btn';
+    btn.textContent = 'Baixar vídeo';
+    btn.disabled = isDownloading;
+    btn.addEventListener('click', () => downloadVideo(video));
+
+    item.appendChild(thumb);
+    item.appendChild(info);
+    item.appendChild(btn);
+    videoListEl.appendChild(item);
+  });
+}
+
+/**
+ * Baixa um vídeo HLS do anúncio, junta os segmentos e salva na pasta do anúncio.
+ */
+async function downloadVideo(video) {
+  if (isDownloading) return;
+  isDownloading = true;
+  renderGallery();
+
+  setStatus(`Baixando vídeo ${video.index}...`, 'info');
+  progressWrapper.classList.remove('hidden');
+
+  try {
+    const { blob, resolution, extension } = await downloadHlsVideo(video.url, (done, total) => {
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      progressFill.style.width = `${pct}%`;
+      progressText.textContent = `Vídeo: ${pct}%`;
+    });
+
+    const filename = buildVideoDownloadPath(currentTitle, video.index, extension);
+    const blobUrl = URL.createObjectURL(blob);
+    await chrome.downloads.download({
+      url: blobUrl,
+      filename,
+      conflictAction: 'uniquify',
+      saveAs: false
+    });
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+
+    const sizeMb = (blob.size / (1024 * 1024)).toFixed(1);
+    setStatus(
+      `Vídeo salvo em Downloads/${filename} (${resolution ? resolution + ', ' : ''}${sizeMb} MB)`,
+      'success'
+    );
+  } catch (err) {
+    console.error('Erro ao baixar vídeo:', err);
+    setStatus(
+      `Não foi possível baixar o vídeo. ${err && err.message ? err.message : ''}`,
+      'error'
+    );
+  } finally {
+    isDownloading = false;
+    renderGallery();
+  }
 }
 
 /**
@@ -298,9 +397,9 @@ async function initPopup() {
       return;
     }
 
-    const { isProductPage, title, images } = response.data;
+    const { isProductPage, title, images = [], videos = [] } = response.data;
 
-    if (!isProductPage || !images || images.length === 0) {
+    if (!isProductPage || (images.length === 0 && videos.length === 0)) {
       setStatus(
         'Nenhuma galeria de fotos encontrada nesta página. Abra um anúncio de produto do Mercado Livre.',
         'error'
@@ -310,6 +409,7 @@ async function initPopup() {
 
     currentTitle = title || 'anuncio-mercado-livre';
     currentImages = images;
+    currentVideos = videos;
     selectedIndices = new Set(images.map((_, i) => i));
 
     productTitleEl.textContent = currentTitle;
@@ -317,6 +417,7 @@ async function initPopup() {
     statusBox.classList.add('hidden');
     productSection.classList.remove('hidden');
 
+    renderVideos();
     renderGallery();
   } catch (err) {
     setStatus(

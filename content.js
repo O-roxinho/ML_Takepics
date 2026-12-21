@@ -48,6 +48,82 @@
   }
 
   /**
+   * A partir da posição de um "[" em um texto JSON, retorna o trecho até o "]" correspondente,
+   * respeitando strings. Retorna null se não fechar.
+   */
+  function sliceBalancedArray(text, start) {
+    let depth = 0;
+    let inString = false;
+    for (let i = start; i < text.length; i++) {
+      const ch = text[i];
+      if (inString) {
+        if (ch === '\\') i++;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+      if (ch === '"') inString = true;
+      else if (ch === '[' || ch === '{') depth++;
+      else if (ch === ']' || ch === '}') {
+        depth--;
+        if (depth === 0) return text.slice(start, i + 1);
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Coleta os vídeos do vendedor ("clips"/"shorts") do anúncio.
+   * O <video> da página usa uma URL blob: (inútil para download), então lemos a URL HLS (.m3u8)
+   * do estado JSON embutido nos <script> da página: "shorts":[{ id, video_url, video_duration, thumbnail }].
+   * Vídeos de avaliações de compradores ficam em outra estrutura e são ignorados.
+   */
+  function collectVideos() {
+    const videos = [];
+    const seen = new Set();
+
+    document.querySelectorAll('script:not([src])').forEach((script) => {
+      const text = script.textContent;
+      if (!text || text.indexOf('"shorts":[') === -1) return;
+
+      let from = 0;
+      let pos;
+      while ((pos = text.indexOf('"shorts":[', from)) !== -1) {
+        from = pos + 10;
+        const arrayText = sliceBalancedArray(text, pos + 9);
+        if (!arrayText) continue;
+
+        let shorts;
+        try {
+          shorts = JSON.parse(arrayText);
+        } catch {
+          continue;
+        }
+        if (!Array.isArray(shorts)) continue;
+
+        shorts.forEach((short) => {
+          const url = short && short.video_url;
+          if (!url || !/^https?:/.test(url)) return;
+          const id = short.id || url;
+          if (seen.has(id)) return;
+          seen.add(id);
+
+          const thumb = short.thumbnail && short.thumbnail.url && short.thumbnail.url.src;
+          videos.push({
+            index: videos.length + 1,
+            id,
+            url,
+            type: short.video_type || '',
+            duration: Number(short.video_duration) || 0,
+            thumbUrl: thumb || ''
+          });
+        });
+      }
+    });
+
+    return videos;
+  }
+
+  /**
    * Coleta o título e a lista de imagens da galeria do anúncio.
    */
   function collectProductData() {
@@ -116,7 +192,8 @@
     return {
       isProductPage: Boolean(titleEl || galleryEl),
       title,
-      images
+      images,
+      videos: collectVideos()
     };
   }
 

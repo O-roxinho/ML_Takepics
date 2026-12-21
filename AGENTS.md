@@ -62,3 +62,12 @@ O Mercado Livre entrega as imagens dos produtos em formato **WebP**. Ao tentar s
   - Atributo `srcset`: contém variações `-B.webp`, `-L.webp`, `-F.webp 1200w`, `-F.webp 2x`
 - **Miniaturas da galeria:** `.ui-pdp-gallery__thumbnail img.ui-pdp-image` (`D_Q_NP_...-R.webp`)
 
+
+### Vídeo do anúncio (clip do vendedor)
+
+- O `<video>` visível na galeria (`#main-video video.vjs-tech`, player video.js) usa `src="blob:..."` (Media Source). **Não dá para baixar pelo DOM.**
+- A URL real vem do estado JSON embutido em `<script>` inline: `"shorts":[{ "id", "video_url", "video_type": "application/x-mpegURL", "video_duration", "thumbnail": { "url": { "src" } } }]`.
+- `video_url` é uma playlist HLS master (`http2.mlstatic.com/storage/shorts-api/.../<id>.m3u8`) com variantes 720x1280 / 480x854 / 360x640 em `video-static-clips.mms.mlstatic.com/.../stream-N/index.m3u8`.
+- As variantes têm segmentos MPEG-TS (`seg-000.ts`...) de 2 s, sem criptografia. Concatenar os bytes gera um `.ts` válido (H.264 + AAC).
+- Vídeos de **avaliações de compradores** (`preview_url` `.mp4` e `video-vod-clips.../master.m3u8`) ficam em outra estrutura e não são do vendedor. Hoje são ignorados.
+- Implementação: `content.js` (`collectVideos`) + `lib/hls.js` (`downloadHlsVideo`). Os segmentos são convertidos para MP4 (sem recodificar) com `lib/vendor/mux-mp4.min.js` (mux.js 6.3.0, Apache-2.0, licença em `lib/vendor/mux.js-LICENSE.txt`). O arquivo é salvo em `ML-Imagens/<titulo>/video-01.mp4`. Sem a mux.js, cai para `.ts`.

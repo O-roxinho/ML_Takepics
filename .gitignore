@@ -14,3 +14,6 @@ node_modules/
 dist/
 *.zip
 
+
+# Pastas de recursos das páginas salvas (Ctrl+S)
+*_files/

@@ -34,6 +34,11 @@
 
       <div id="gallery-grid" class="gallery-grid"></div>
 
+      <div id="video-section" class="video-section hidden">
+        <p class="video-section__title">Vídeos do anúncio</p>
+        <div id="video-list" class="video-list"></div>
+      </div>
+
       <div class="settings-box">
         <label class="settings-check" for="min-1200-checkbox" title="Se a imagem for menor que 1200x1200, amplia proporcionalmente e centraliza em um quadrado 1200x1200 com fundo branco">
           <input id="min-1200-checkbox" type="checkbox" checked>
@@ -70,6 +75,8 @@
 
   <script src="../lib/convert.js"></script>
   <script src="../lib/filenames.js"></script>
+  <script src="../lib/vendor/mux-mp4.min.js"></script>
+  <script src="../lib/hls.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>
