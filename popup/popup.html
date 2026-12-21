@@ -55,6 +55,21 @@
         </div>
       </div>
 
+      <details class="ai-box">
+        <summary class="ai-box__summary">Infográfico com IA</summary>
+        <p class="ai-box__hint">Monta o prompt com título, descrição e características do anúncio. Anexe uma foto do produto na IA antes de enviar.</p>
+        <textarea id="prompt-template" class="ai-box__template" rows="7" spellcheck="false"></textarea>
+        <div class="ai-box__links">
+          <span class="ai-box__tags">{titulo} {caracteristicas} {descricao}</span>
+          <button id="btn-reset-template" type="button" class="link-btn">Restaurar padrão</button>
+        </div>
+        <div class="ai-box__actions">
+          <button id="btn-send-gemini" type="button" class="btn btn--primary">Mandar pro Gemini</button>
+          <button id="btn-send-claude" type="button" class="btn btn--secondary">Mandar pro Claude</button>
+          <button id="btn-copy-prompt" type="button" class="btn btn--secondary">Só copiar</button>
+        </div>
+      </details>
+
       <div id="progress-wrapper" class="progress-wrapper hidden">
         <div class="progress-bar">
           <div id="progress-fill" class="progress-bar__fill"></div>
@@ -77,6 +92,7 @@
   <script src="../lib/filenames.js"></script>
   <script src="../lib/vendor/mux-mp4.min.js"></script>
   <script src="../lib/hls.js"></script>
+  <script src="../lib/prompt.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

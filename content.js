@@ -124,6 +124,33 @@
   }
 
   /**
+   * Coleta a descrição e a tabela de características do anúncio.
+   * - Descrição: p.ui-pdp-description__content (texto com quebras de linha)
+   * - Características: linhas .ui-vpp-striped-specs__row (th = nome, .andes-table__column--value = valor)
+   */
+  function collectListingText() {
+    const descEl = document.querySelector('.ui-pdp-description__content');
+    // textContent mantém as quebras de linha originais da descrição (o ML usa white-space: pre-wrap)
+    const description = descEl ? (descEl.textContent || '').trim() : '';
+
+    const specs = [];
+    const seen = new Set();
+    document.querySelectorAll('.ui-vpp-striped-specs__row, .andes-table__row').forEach((row) => {
+      const nameEl = row.querySelector('th');
+      const valueEl = row.querySelector('.andes-table__column--value') || row.querySelector('td');
+      if (!nameEl || !valueEl) return;
+      const name = nameEl.textContent.trim();
+      const value = valueEl.textContent.trim();
+      const key = `${name}::${value}`;
+      if (!name || !value || seen.has(key)) return;
+      seen.add(key);
+      specs.push({ name, value });
+    });
+
+    return { description, specs };
+  }
+
+  /**
    * Coleta o título e a lista de imagens da galeria do anúncio.
    */
   function collectProductData() {
@@ -193,7 +220,8 @@
       isProductPage: Boolean(titleEl || galleryEl),
       title,
       images,
-      videos: collectVideos()
+      videos: collectVideos(),
+      ...collectListingText()
     };
   }
 

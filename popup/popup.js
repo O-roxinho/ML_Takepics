@@ -29,6 +29,67 @@ const videoListEl = document.getElementById('video-list');
 let currentTitle = 'anuncio-mercado-livre';
 let currentImages = [];
 let currentVideos = [];
+let currentListing = { title: '', description: '', specs: [] };
+
+const promptTemplateEl = document.getElementById('prompt-template');
+const btnResetTemplate = document.getElementById('btn-reset-template');
+const btnSendGemini = document.getElementById('btn-send-gemini');
+const btnSendClaude = document.getElementById('btn-send-claude');
+const btnCopyPrompt = document.getElementById('btn-copy-prompt');
+
+/**
+ * Carrega o modelo de prompt salvo (ou o padrão de lib/prompt.js).
+ */
+async function loadPromptTemplate() {
+  try {
+    const saved = await chrome.storage.local.get({ promptTemplate: '' });
+    promptTemplateEl.value = saved.promptTemplate || DEFAULT_PROMPT_TEMPLATE;
+  } catch {
+    promptTemplateEl.value = DEFAULT_PROMPT_TEMPLATE;
+  }
+}
+
+/**
+ * Salva o modelo editado. Se for igual ao padrão, guarda vazio para receber
+ * futuras melhorias do modelo padrão automaticamente.
+ */
+function savePromptTemplate() {
+  const value = promptTemplateEl.value;
+  chrome.storage.local.set({
+    promptTemplate: value.trim() === DEFAULT_PROMPT_TEMPLATE.trim() ? '' : value
+  });
+}
+
+/**
+ * Monta o prompt e copia para a área de transferência.
+ * @returns {Promise<string>} O prompt montado.
+ */
+async function copyPromptToClipboard() {
+  const prompt = buildPrompt(promptTemplateEl.value, currentListing);
+  await navigator.clipboard.writeText(prompt);
+  return prompt;
+}
+
+/**
+ * Copia o prompt e abre a IA escolhida em uma nova aba.
+ * - Claude: o texto já vai preenchido pelo link (?q=...).
+ * - Gemini: não aceita texto pelo link; é só colar (Ctrl+V).
+ */
+async function sendPromptTo(target) {
+  try {
+    const prompt = await copyPromptToClipboard();
+    const url =
+      target === 'claude'
+        ? `https://claude.ai/new?q=${encodeURIComponent(prompt)}`
+        : 'https://gemini.google.com/app';
+    await chrome.tabs.create({ url });
+  } catch (err) {
+    setStatus(
+      `Não foi possível copiar o prompt. ${err && err.message ? err.message : ''}`,
+      'error'
+    );
+  }
+}
 let selectedIndices = new Set();
 let isDownloading = false;
 
@@ -378,6 +439,7 @@ async function downloadBatch(imagesToSave) {
  */
 async function initPopup() {
   await loadUserSettings();
+  await loadPromptTemplate();
 
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -397,7 +459,14 @@ async function initPopup() {
       return;
     }
 
-    const { isProductPage, title, images = [], videos = [] } = response.data;
+    const {
+      isProductPage,
+      title,
+      images = [],
+      videos = [],
+      description = '',
+      specs = []
+    } = response.data;
 
     if (!isProductPage || (images.length === 0 && videos.length === 0)) {
       setStatus(
@@ -410,6 +479,7 @@ async function initPopup() {
     currentTitle = title || 'anuncio-mercado-livre';
     currentImages = images;
     currentVideos = videos;
+    currentListing = { title: currentTitle, description, specs };
     selectedIndices = new Set(images.map((_, i) => i));
 
     productTitleEl.textContent = currentTitle;
@@ -432,6 +502,28 @@ async function initPopup() {
 // Eventos dos controles e botões
 min1200Checkbox.addEventListener('change', saveUserSettings);
 qualitySelect.addEventListener('change', saveUserSettings);
+
+promptTemplateEl.addEventListener('input', savePromptTemplate);
+
+btnResetTemplate.addEventListener('click', () => {
+  promptTemplateEl.value = DEFAULT_PROMPT_TEMPLATE;
+  savePromptTemplate();
+});
+
+btnSendGemini.addEventListener('click', () => sendPromptTo('gemini'));
+btnSendClaude.addEventListener('click', () => sendPromptTo('claude'));
+
+btnCopyPrompt.addEventListener('click', async () => {
+  try {
+    await copyPromptToClipboard();
+    setStatus('Prompt copiado! Cole na IA (Ctrl+V) junto com uma foto do produto.', 'success');
+  } catch (err) {
+    setStatus(
+      `Não foi possível copiar o prompt. ${err && err.message ? err.message : ''}`,
+      'error'
+    );
+  }
+});
 
 btnSaveAll.addEventListener('click', () => {
   downloadBatch(currentImages);

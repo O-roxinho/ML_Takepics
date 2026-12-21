@@ -71,3 +71,9 @@ O Mercado Livre entrega as imagens dos produtos em formato **WebP**. Ao tentar s
 - As variantes têm segmentos MPEG-TS (`seg-000.ts`...) de 2 s, sem criptografia. Concatenar os bytes gera um `.ts` válido (H.264 + AAC).
 - Vídeos de **avaliações de compradores** (`preview_url` `.mp4` e `video-vod-clips.../master.m3u8`) ficam em outra estrutura e não são do vendedor. Hoje são ignorados.
 - Implementação: `content.js` (`collectVideos`) + `lib/hls.js` (`downloadHlsVideo`). Os segmentos são convertidos para MP4 (sem recodificar) com `lib/vendor/mux-mp4.min.js` (mux.js 6.3.0, Apache-2.0, licença em `lib/vendor/mux.js-LICENSE.txt`). O arquivo é salvo em `ML-Imagens/<titulo>/video-01.mp4`. Sem a mux.js, cai para `.ts`.
+
+### Descrição e características (prompt de infográfico)
+
+- **Descrição:** `p.ui-pdp-description__content` (usar `textContent`, que mantém as quebras de linha).
+- **Características principais:** linhas `.ui-vpp-striped-specs__row` → nome em `th`, valor em `.andes-table__column--value`.
+- Implementação: `content.js` (`collectListingText`) + `lib/prompt.js` (`DEFAULT_PROMPT_TEMPLATE`, `buildPrompt`). O popup monta o prompt com `{titulo}`, `{caracteristicas}` e `{descricao}`, copia e abre o Gemini (colar manualmente) ou o Claude (`claude.ai/new?q=`). O modelo editado fica salvo em `chrome.storage.local` (`promptTemplate`).
